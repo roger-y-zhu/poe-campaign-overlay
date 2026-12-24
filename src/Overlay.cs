@@ -82,6 +82,7 @@ class App : ApplicationContext
     IntPtr foreground;
     Font normal, small;
     Point grab;
+    ContextMenuStrip menu;
     Dictionary<string, Tuple<IntPtr, string>> games = new Dictionary<string, Tuple<IntPtr, string>>();
     List<Action<Graphics>> drawing = new List<Action<Graphics>>();
 
@@ -271,7 +272,8 @@ class App : ApplicationContext
             if (before != tail || ticks == 0) Redraw();
         }
         var current = Native.GetForegroundWindow();
-        if (bar.Visible && (current != foreground || ticks % 20 == 0))
+        // not while the menu is open, or the overlay is raised over it
+        if (bar.Visible && (menu == null || !menu.Visible) && (current != foreground || ticks % 20 == 0))
         {
             foreground = current;
             bar.Raise();
@@ -458,7 +460,7 @@ class App : ApplicationContext
     void Place()
     {
         int x = Int("x"), y = Int("y"), width = Int("width"), height = small.Height + 8;
-        bool above = y + height + body.Height > Screen.PrimaryScreen.Bounds.Height; // grow upwards near the bottom
+        bool above = y + height + body.Height > Screen.FromPoint(new Point(x, y)).Bounds.Bottom; // grow upwards near the bottom
         bar.Bounds = new Rectangle(x, y, width, height);
         foreach (Control c in bar.Controls) c.Height = height;
         title.Width = width - title.Left;
@@ -505,7 +507,7 @@ class App : ApplicationContext
     // ---- menu -----------------------------------------------------------------
     void Menu()
     {
-        var menu = new ContextMenuStrip { ShowImageMargin = false, ShowCheckMargin = true };
+        menu = new ContextMenuStrip { ShowImageMargin = false, ShowCheckMargin = true };
         Action<string, string, object[], Action<object>> radio = (label, key, options, command) =>
         {
             var sub = new ToolStripMenuItem(label);
