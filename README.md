@@ -5,7 +5,9 @@
 ![Size](https://img.shields.io/badge/exe-77%20KB-blue)
 [![MIT](https://img.shields.io/badge/licence-MIT-green)](LICENSE)
 
-A small always-on-top overlay that tells you where to go and what to do next in the Path of Exile 1 and 2 campaigns. It reads area changes from the game's `Client.txt` and advances by itself. It does not read game memory, inject into the game or change game files.
+A small always-on-top overlay telling you where to go and what to do next in the Path of Exile 1 and 2 campaigns. It reads area changes from the game's `Client.txt` and advances by itself. It does not read game memory, inject into the game or change game files.
+
+![The overlay in game, above the skill bar](docs/images/in-game.jpg)
 
 ![The guide advancing as new areas appear in Client.txt](docs/images/auto-advance.gif)
 
@@ -16,9 +18,7 @@ A small always-on-top overlay that tells you where to go and what to do next in 
 
 | Overlay | Settings menu (`≡`) |
 |---|---|
-| ![Overlay with two upcoming pages](docs/images/overlay.png) | ![Settings menu with the opacity options open](docs/images/menu.png) |
-
-<sub>Images are rendered by the app itself on a plain background; the demo uses a simulated log.</sub>
+| ![Overlay with two upcoming pages](docs/images/overlay.png) | ![Settings menu](docs/images/menu.png) |
 
 ## Install and run
 
@@ -106,7 +106,7 @@ A guide is a list of acts, each a list of pages. A page is a list of lines, or a
 - GeForce NOW and consoles have no local log: use `<` `>`.
 - The zone layout images from Exile UI are not included.
 - Guides only change when you import a new one; a game patch can make them out of date.
-- Not yet tried against the real game, only with simulated log entries.
+- The PoE1 side has only been tried with simulated log entries, not the real game.
 
 ## Credits
 
