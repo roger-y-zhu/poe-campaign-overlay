@@ -8,14 +8,13 @@ A small always-on-top overlay telling you where to go and what to do next in the
 
 ## Install
 
-For Windows 10 and 11. Nothing else to install.
+**[Download PoECampaignGuide.exe](https://github.com/roger-y-zhu/poe-campaign-overlay/releases/latest/download/PoECampaignGuide.exe)** (Windows 10 and 11, 77 KB, nothing to install)
 
-1. **Code → Download ZIP**, then unzip.
-2. In that folder, run this once to build `PoECampaignGuide.exe`:
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File build.ps1
-   ```
-3. Set the game to **Windowed Fullscreen** (or Windowed), then double-click `PoECampaignGuide.exe`.
+1. Put it in a folder of its own. It keeps your progress in a `data` folder beside it.
+2. Set the game to **Windowed Fullscreen** (or Windowed).
+3. Double-click it. It is not code-signed, so Windows may warn you the first time: choose **More info → Run anyway**.
+
+To build it yourself instead, download the source and run `powershell -ExecutionPolicy Bypass -File build.ps1`.
 
 ## Use
 

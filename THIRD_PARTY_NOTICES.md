@@ -2,9 +2,9 @@
 
 ## Exile UI
 
-`guides/*.json` and `guides/icons/` are copied from the Act-Tracker of
+`guides/*.json` and the icons in `src/icons.png` are taken from the Act-Tracker of
 [Exile UI](https://github.com/Lailloken/Exile-UI) (release 1.67.2) by Lailloken and its contributors.
-The progression logic and guide markup follow that feature's behaviour, rewritten in Python.
+The progression logic and guide markup follow that feature's behaviour, rewritten in C#.
 
 Path of Exile and Path of Exile 2, including the game art in some icons, belong to Grinding Gear Games.
 This project is not affiliated with or endorsed by Grinding Gear Games, and its MIT licence does not
