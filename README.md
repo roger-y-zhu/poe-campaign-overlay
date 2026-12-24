@@ -13,7 +13,7 @@ A small always-on-top overlay telling you where to go and what to do next in the
 
 - Follows both campaigns, with league-start, optional objective and bandit routes
 - Current step in full, upcoming steps greyed, icons for waypoints, quests and bosses
-- Click-through text, so it does not get in the way of play
+- Never takes keyboard focus from the game, and can be dragged wherever it is out of the way
 - One 77 KB `.exe`, nothing to install: it uses the .NET Framework that ships with Windows 10 and 11
 
 | Overlay | Settings menu (`≡`) |
@@ -41,9 +41,9 @@ The game and its log are detected while the game is running. If the title bar sa
 | Previous / next step | `<` `>` | Ctrl+Alt+Left / Right |
 | Fast-forward to your current area | `»` | Ctrl+Alt+F |
 | Menu | `≡` | |
-| Move | drag the title | |
+| Move | drag anywhere but a button | |
 
-The step text is click-through. Only the thin control bar takes the mouse.
+The panel takes the mouse, so clicks on it do not reach the game: drag it somewhere you do not click.
 
 **Reading the panel:** `◆` is an objective, `◇` an optional one, indented smaller lines are hints for the objective above. Grey text below the divider is what comes next. Icons stand for waypoints, portals, quests, bosses and rewards, and arrows give the direction.
 

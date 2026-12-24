@@ -25,12 +25,10 @@ static class Native
 /// Borderless always-on-top window that never takes focus.
 class Panel : Form
 {
-    readonly bool clickThrough;
     public Action<int> Hotkey;
 
-    public Panel(bool clickThrough)
+    public Panel()
     {
-        this.clickThrough = clickThrough;
         FormBorderStyle = FormBorderStyle.None;
         ShowInTaskbar = false;
         StartPosition = FormStartPosition.Manual;
@@ -47,7 +45,6 @@ class Panel : Form
         {
             var p = base.CreateParams;
             p.ExStyle |= 0x08 | 0x80 | 0x80000 | 0x08000000; // topmost, toolwindow, layered, no-activate
-            if (clickThrough) p.ExStyle |= 0x20;
             return p;
         }
     }
@@ -73,7 +70,7 @@ class App : ApplicationContext
 
     readonly Dictionary<string, object> cfg, state;
     readonly Settings settings = new Settings();
-    readonly Panel bar = new Panel(false), body = new Panel(true);
+    readonly Panel bar = new Panel(), body = new Panel();
     readonly Label title = new Label();
     readonly Dictionary<string, Rectangle> icons = new Dictionary<string, Rectangle>();
     readonly Image strip = Image.FromStream(Data.Resource("icons.png"));
@@ -486,17 +483,23 @@ class App : ApplicationContext
         title.Left = left;
         title.ForeColor = Color.FromArgb(170, 170, 170);
         title.TextAlign = ContentAlignment.MiddleLeft;
-        title.Cursor = Cursors.SizeAll;
-        title.MouseDown += (s, e) => grab = new Point(Cursor.Position.X - Int("x"), Cursor.Position.Y - Int("y"));
-        title.MouseMove += (s, e) =>
+        bar.Controls.Add(title);
+        foreach (var area in new Control[] { title, bar, body }) Draggable(area);
+    }
+
+    // drag from anywhere that is not a button
+    void Draggable(Control area)
+    {
+        area.Cursor = Cursors.SizeAll;
+        area.MouseDown += (s, e) => grab = new Point(Cursor.Position.X - Int("x"), Cursor.Position.Y - Int("y"));
+        area.MouseMove += (s, e) =>
         {
             if (e.Button != MouseButtons.Left) return;
             cfg["x"] = Cursor.Position.X - grab.X;
             cfg["y"] = Cursor.Position.Y - grab.Y;
             Place();
         };
-        title.MouseUp += (s, e) => Save();
-        bar.Controls.Add(title);
+        area.MouseUp += (s, e) => Save();
     }
 
     // ---- menu -----------------------------------------------------------------
