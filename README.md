@@ -2,7 +2,7 @@
 
 [![tests](https://github.com/roger-y-zhu/poe-campaign-overlay/actions/workflows/test.yml/badge.svg)](https://github.com/roger-y-zhu/poe-campaign-overlay/actions/workflows/test.yml)
 ![Windows](https://img.shields.io/badge/platform-Windows-blue)
-![Python 3](https://img.shields.io/badge/python-3-blue)
+![Size](https://img.shields.io/badge/exe-77%20KB-blue)
 [![MIT](https://img.shields.io/badge/licence-MIT-green)](LICENSE)
 
 A small always-on-top overlay that tells you where to go and what to do next in the Path of Exile 1 and 2 campaigns. It reads area changes from the game's `Client.txt` and advances by itself. It does not read game memory, inject into the game or change game files.
@@ -12,7 +12,7 @@ A small always-on-top overlay that tells you where to go and what to do next in 
 - Follows both campaigns, with league-start, optional objective and bandit routes
 - Current step in full, upcoming steps greyed, icons for waypoints, quests and bosses
 - Click-through text, so it does not get in the way of play
-- Python standard library only, nothing to install
+- One 77 KB `.exe`, nothing to install: it uses the .NET Framework that ships with Windows 10 and 11
 
 | Overlay | Settings menu (`≡`) |
 |---|---|
@@ -24,9 +24,12 @@ A small always-on-top overlay that tells you where to go and what to do next in 
 
 Download with **Code → Download ZIP** and unzip, or `git clone` this repository.
 
-1. Windows, with Python 3 from python.org (keep "tcl/tk" ticked). No packages to install. Tested on Python 3.13.
+1. Build it once, using the C# compiler already in Windows:
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File build.ps1
+   ```
 2. Run the game in **Windowed** or **Windowed Fullscreen**.
-3. Double-click `start.bat` (or `pythonw overlay.py`).
+3. Double-click `PoECampaignGuide.exe`. You can move it anywhere you can write to; it keeps its settings in a `data` folder beside it.
 
 The game and its log are detected while the game is running. If the title bar says `· manual`, no log was found: use **≡ → Select Client.txt…** (it is in the `logs` folder of the game's install).
 
@@ -69,7 +72,7 @@ A step advances when you enter the area named in its last main objective. Town t
 
 ## Editing guides
 
-Use **Export guide**, edit the JSON, then **Import guide**. The imported copy lives in `data/poe1_guide.json` or `data/poe2_guide.json`, the previous one is kept as `.bak`, and the defaults in `guides/` are never touched.
+Use **Export guide**, edit the JSON, then **Import guide**. The imported copy lives in `data/poe1_guide.json` or `data/poe2_guide.json`, the previous one is kept as `.bak`, and the built-in defaults are never touched. The defaults are built from `guides/` by `build.ps1`.
 
 A guide is a list of acts, each a list of pages. A page is a list of lines, or a conditional page:
 
@@ -118,5 +121,5 @@ Path of Exile and its artwork belong to Grinding Gear Games. This project is not
 ## Tests
 
 ```powershell
-python -m unittest
+powershell -ExecutionPolicy Bypass -File build.ps1 -Test
 ```
