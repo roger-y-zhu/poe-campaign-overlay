@@ -82,6 +82,7 @@ class App : ApplicationContext
     IntPtr foreground;
     Font normal, small;
     Point grab;
+    bool covered, dragged; // game set to exclusive Fullscreen; overlay moved by hand since
     ContextMenuStrip menu;
     Dictionary<string, Tuple<IntPtr, string>> games = new Dictionary<string, Tuple<IntPtr, string>>();
     List<Action<Graphics>> drawing = new List<Action<Graphics>>();
@@ -95,12 +96,13 @@ class App : ApplicationContext
             { "opacity", 0.85 }, { "width", 440 }, { "upcoming", 1 }, { "x", 20 }, { "y", 200 }, { "log_poe1", "" }, { "log_poe2", "" },
             { "hotkeys", new Dictionary<string, object>() } };
         foreach (var d in defaults)
-            if (!cfg.ContainsKey(d.Key)) cfg[d.Key] = d.Value;
+            if (!cfg.ContainsKey(d.Key) || !Usable(cfg[d.Key], d.Value)) cfg[d.Key] = d.Value;
         var keys = (Dictionary<string, object>)cfg["hotkeys"];
         var standard = new[] { "Ctrl+Alt+H", "Ctrl+Alt+Left", "Ctrl+Alt+Right", "Ctrl+Alt+F" };
         for (int i = 0; i < HotkeyNames.Length; i++)
             if (!keys.ContainsKey(HotkeyNames[i])) keys[HotkeyNames[i]] = standard[i];
-        game = Str("game") != "auto" ? Str("game") : state.ContainsKey("game") ? (string)state["game"] : "poe1";
+        game = Str("game") != "auto" ? Str("game") : state.ContainsKey("game") ? Convert.ToString(state["game"]) : "poe1";
+        if (game != "poe2") game = "poe1";
 
         int x = 0;
         using (var names = new StreamReader(Data.Resource("icons.txt")))
@@ -133,6 +135,20 @@ class App : ApplicationContext
     {
         try { return (Dictionary<string, object>)Data.Parse(File.ReadAllText(Path.Combine(Folder, name))); }
         catch (Exception) { return new Dictionary<string, object>(); }
+    }
+
+    static bool Usable(object value, object standard)
+    {
+        if (value == null) return false;
+        if (standard is bool) return value is bool;
+        if (standard is string) return value is string;
+        if (standard is Dictionary<string, object>) return value is Dictionary<string, object>;
+        if (!(value is int || value is decimal || value is double || value is long)) return false;
+        double n = Convert.ToDouble(value), d = Convert.ToDouble(standard);
+        if (d == 11) return n >= 6 && n <= 48; // font_size
+        if (d == 0.85) return n >= 0.2 && n <= 1; // opacity: never invisible
+        if (d == 440) return n >= 200 && n <= 2000; // width
+        return n > -100000 && n < 100000;
     }
 
     static void WriteJson(string name, object value)
@@ -186,10 +202,14 @@ class App : ApplicationContext
         string area = null, seed = null;
         if (state.ContainsKey(game))
         {
-            var s = (Dictionary<string, object>)state[game];
-            page = Convert.ToInt32(s["page"]);
-            var last = s["last"] as object[];
-            if (last != null) { area = (string)last[0]; seed = (string)last[1]; }
+            try
+            {
+                var s = (Dictionary<string, object>)state[game];
+                page = Convert.ToInt32(s["page"]);
+                var last = s["last"] as object[];
+                if (last != null) { area = (string)last[0]; seed = (string)last[1]; }
+            }
+            catch (Exception) { page = 0; area = seed = null; } // damaged state: start over
         }
         tracker = new Tracker(pages, Data.Text("areas_" + game + ".json"), settings, page, area, seed);
         tail = null;
@@ -212,6 +232,16 @@ class App : ApplicationContext
             found[pair[1]] = Tuple.Create(h, folder);
         }
         return found;
+    }
+
+    // no window can be drawn over exclusive Fullscreen without injecting into the game
+    bool Covered()
+    {
+        if (!games.ContainsKey(game)) return false;
+        var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "My Games",
+            game == "poe2" ? @"Path of Exile 2\poe2_production_Config.ini" : @"Path of Exile\production_Config.ini");
+        try { return Data.Exclusive(File.ReadAllText(path)); }
+        catch (Exception) { return false; }
     }
 
     string FindLog()
@@ -241,16 +271,8 @@ class App : ApplicationContext
         try { tail = new LogTail(path); }
         catch (IOException) { return; }
         catch (UnauthorizedAccessException) { return; }
-        if (tail.Current != null)
-        {
-            if (tracker.Area != null) tracker.Enter(tail.Current[0], tail.Current[1]); // progressed while closed
-            else
-            {
-                tracker.Area = tail.Current[0].ToLowerInvariant(); // first run: remember where we are without advancing
-                tracker.Seed = tail.Current[1];
-            }
-            Save();
-        }
+        tracker.CatchUp(tail.History);
+        Save();
         Redraw();
     }
 
@@ -267,6 +289,9 @@ class App : ApplicationContext
                     ?? (games.ContainsKey(game) ? game : games.Keys.First());
                 if (next != game) Switch(next);
             }
+            bool was = covered;
+            covered = Covered();
+            if (was != covered) { dragged = false; Redraw(); }
             var before = tail;
             ConnectLog();
             if (before != tail || ticks == 0) Redraw();
@@ -282,13 +307,14 @@ class App : ApplicationContext
         if (ticks % 5 == 0 && tail != null)
         {
             bool read = false, advanced = false;
+            int ahead = tracker.Ahead;
             foreach (var e in tail.Poll())
             {
                 read = true;
                 advanced |= tracker.Enter(e[0], e[1]);
             }
             if (read) Save();
-            if (advanced) Redraw();
+            if (advanced || ahead != tracker.Ahead) Redraw();
         }
         if (statusUntil > 0 && ticks >= statusUntil)
         {
@@ -411,10 +437,16 @@ class App : ApplicationContext
         int width = Int("width"), y = 6;
         drawing = new List<Action<Graphics>>();
         var surface = body.CreateGraphics();
-        if (status != "")
+        var notes = new List<string>();
+        if (status != "") notes.Add(status);
+        if (covered) notes.Add("Game is in Fullscreen, which hides overlays. Set Windowed Fullscreen.");
+        if (tracker.Ahead >= 0) notes.Add("You are past this step. Press » to catch up.");
+        foreach (var note in notes)
         {
-            Text(status, small, Parse("#ff6060"), 8, y);
-            y += small.Height + 4;
+            var box = new Rectangle(8, y, width - 16, TextRenderer.MeasureText(surface, note, small, new Size(width - 16, 0), TextFormatFlags.WordBreak).Height);
+            var text = note;
+            drawing.Add(g => TextRenderer.DrawText(g, text, small, box, Parse("#ff6060"), TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix));
+            y += box.Height + 4;
         }
         for (int index = tracker.Page, shown = 0; index >= 0 && shown <= Int("upcoming"); index = tracker.Next(index), shown++)
         {
@@ -460,6 +492,19 @@ class App : ApplicationContext
     void Place()
     {
         int x = Int("x"), y = Int("y"), width = Int("width"), height = small.Height + 8;
+        // a monitor was unplugged or the resolution shrank: keep the bar where it can be grabbed
+        if (!Screen.AllScreens.Any(s => s.Bounds.IntersectsWith(new Rectangle(x, y, width, height))))
+        {
+            x = Screen.PrimaryScreen.WorkingArea.Left + 20;
+            y = Screen.PrimaryScreen.WorkingArea.Top + 200;
+        }
+        // exclusive Fullscreen: sit on another monitor, if there is one, until dragged elsewhere
+        if (covered && !dragged && games.ContainsKey(game))
+        {
+            var taken = Screen.FromHandle(games[game].Item1).DeviceName;
+            var free = Screen.AllScreens.FirstOrDefault(s => s.DeviceName != taken);
+            if (free != null) { x = free.WorkingArea.Left + 20; y = free.WorkingArea.Top + 200; }
+        }
         bool above = y + height + body.Height > Screen.FromPoint(new Point(x, y)).Bounds.Bottom; // grow upwards near the bottom
         bar.Bounds = new Rectangle(x, y, width, height);
         foreach (Control c in bar.Controls) c.Height = height;
@@ -493,10 +538,12 @@ class App : ApplicationContext
     void Draggable(Control area)
     {
         area.Cursor = Cursors.SizeAll;
-        area.MouseDown += (s, e) => grab = new Point(Cursor.Position.X - Int("x"), Cursor.Position.Y - Int("y"));
+        area.MouseDown += (s, e) => grab = new Point(Cursor.Position.X - bar.Left, Cursor.Position.Y - bar.Top);
         area.MouseMove += (s, e) =>
         {
-            if (e.Button != MouseButtons.Left) return;
+            var moved = new Point(Cursor.Position.X - grab.X, Cursor.Position.Y - grab.Y);
+            if (e.Button != MouseButtons.Left || moved == bar.Location) return;
+            dragged = true;
             cfg["x"] = Cursor.Position.X - grab.X;
             cfg["y"] = Cursor.Position.Y - grab.Y;
             Place();
@@ -507,6 +554,7 @@ class App : ApplicationContext
     // ---- menu -----------------------------------------------------------------
     void Menu()
     {
+        if (menu != null) menu.Dispose();
         menu = new ContextMenuStrip { ShowImageMargin = false, ShowCheckMargin = true };
         Action<string, string, object[], Action<object>> radio = (label, key, options, command) =>
         {

@@ -57,10 +57,31 @@ static class Test
         p.Enter("1_1_4_1", "9");
         Check(p.FastForward() && p.Target(p.Next(p.Page, -1)) == "1_1_4_1", "fast forward");
 
+        // reaching a later area offers » instead of skipping by itself
+        p = Make("poe1", new Settings());
+        var later = p.Target(p.Next(p.Next(0)));
+        Check(!p.Enter(later, "3") && p.Page == 0 && p.Ahead > 0 && p.Enter("elsewhere", "4") == false && p.Ahead > 0, "later area noticed");
+        Check(p.FastForward() && p.Ahead < 0 && p.Target(p.Next(p.Page, -1)) == later, "catch up to it");
+
+        // areas cleared while the overlay was closed
+        p = Make("poe1", new Settings(), 0, "start", "0");
+        var two = Make("poe1", new Settings());
+        var one = two.Target(0);
+        two.Move(1);
+        p.CatchUp(new[] { new[] { "start", "0" }, new[] { one, "1" }, new[] { two.Target(two.Page), "2" } }.ToList());
+        Check(p.Page > two.Page, "replays missed areas");
+        p = Make("poe1", new Settings());
+        p.CatchUp(new[] { new[] { one, "1" } }.ToList());
+        Check(p.Page == 0 && p.Area == one, "first run does not advance");
+
+        Check(Data.Exclusive("fullscreen=true\r\nborderless_windowed_fullscreen=false\r\n"), "exclusive");
+        Check(!Data.Exclusive("fullscreen=false\nborderless_windowed_fullscreen=false\n")
+            && !Data.Exclusive("borderless_windowed_fullscreen=true\nfullscreen=true\n"), "windowed is not exclusive");
+
         var log = Path.GetTempFileName();
         File.WriteAllText(log, Log("1_1_town", 1) + "noise ünï\r\n");
         var tail = new LogTail(log);
-        Check(tail.Current[0] == "1_1_town" && tail.Poll().Count == 0, "current area at open");
+        Check(tail.History.Last()[0] == "1_1_town" && tail.Poll().Count == 0, "current area at open");
         var half = Log("1_1_2", 7);
         File.AppendAllText(log, half.Substring(0, 40));
         Check(tail.Poll().Count == 0, "partial line waits");
@@ -71,7 +92,8 @@ static class Test
         File.Delete(log);
         Check(tail.Poll().Count == 0, "deleted log");
 
-        foreach (var bad in new[] { "{}", "[]", "[[{\"lines\":[\"a\"]}]]", "[[\"not a page\"]]" })
+        foreach (var bad in new[] { "{}", "[]", "[[{\"lines\":[\"a\"]}]]", "[[\"not a page\"]]", "[[]]",
+            "[[{\"condition\":[\"league-start\",\"yes\"],\"lines\":[\"a\"]}]]" })
         {
             try { Data.Guide(bad); Check(false, "accepted " + bad); }
             catch (FormatException) { }

@@ -2,7 +2,7 @@
 
 Use **Export guide**, edit the JSON, then **Import guide**. The imported copy lives in `data/poe1_guide.json` or `data/poe2_guide.json`, the previous one is kept as `.bak`, and the built-in defaults are never touched. The defaults are built from `../guides/` by `build.ps1`.
 
-A guide is a list of acts, each a list of pages. A page is a list of lines, or a conditional page:
+A guide is a list of acts, each a list of pages. A page is a list of lines, or a conditional page (at least one page must be unconditional):
 
 ```json
 [

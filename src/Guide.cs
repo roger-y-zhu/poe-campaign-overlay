@@ -87,7 +87,14 @@ public static class Data
                 pages.Add(page);
             }
         }
+        if (!pages.Any(p => p.Condition == null)) throw bad;
         return pages;
+    }
+
+    /// Display settings in the game's config: true if it is set to exclusive Fullscreen.
+    public static bool Exclusive(string ini)
+    {
+        return Regex.IsMatch(ini, @"(?m)^fullscreen=true\s*$") && !Regex.IsMatch(ini, @"(?m)^borderless_windowed_fullscreen=true\s*$");
     }
 }
 
@@ -96,6 +103,7 @@ public class Tracker
     public readonly List<Page> Pages;
     public int Page;
     public string Area, Seed; // last area entered, null before the first
+    public int Ahead = -1; // later page whose area the player has already reached, or -1
     readonly Dictionary<string, Dictionary<string, object>> areas = new Dictionary<string, Dictionary<string, object>>(StringComparer.OrdinalIgnoreCase);
     readonly Dictionary<string, int> areaAct = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
     readonly Settings settings;
@@ -176,13 +184,14 @@ public class Tracker
     public bool Move(int step)
     {
         int n = Next(Page, step);
-        if (n >= 0) Page = n;
+        if (n >= 0) { Page = n; Ahead = -1; }
         return n >= 0;
     }
 
     public void Reset()
     {
         Page = 0;
+        Ahead = -1;
         Snap();
     }
 
@@ -199,12 +208,38 @@ public class Tracker
         if (area == Area && seed == Seed) return false; // duplicate log entry / re-read after restart
         Area = area;
         Seed = seed;
-        return area == Target(Page) && Move(1);
+        if (area == Target(Page)) return Move(1);
+        // the player took areas in another order: offer » rather than skip objectives unasked
+        if (!area.Contains("town") && !area.StartsWith("hideout"))
+            for (int i = Next(Page), k = 0; i >= 0 && k < 4; i = Next(i), k++)
+                if (Target(i) == area && Next(i) >= 0) { Ahead = i; break; }
+        return false;
+    }
+
+    /// Feed the areas logged since the last one seen, so progress made while closed counts.
+    public void CatchUp(List<string[]> history)
+    {
+        if (history.Count == 0) return;
+        if (Area == null) // first run: remember where we are without advancing
+        {
+            var now = history[history.Count - 1];
+            Area = Normalise(now[0]);
+            Seed = now[1];
+            return;
+        }
+        int from = history.FindLastIndex(e => Normalise(e[0]) == Area && e[1] == Seed);
+        foreach (var e in history.Skip(from >= 0 ? from + 1 : history.Count - 1)) Enter(e[0], e[1]);
     }
 
     /// Jump to the page after the next one that leads to the current area.
     public bool FastForward()
     {
+        if (Ahead >= 0)
+        {
+            Page = Next(Ahead);
+            Ahead = -1;
+            return true;
+        }
         if (Area == null) return false;
         for (int i = Page; i >= 0; i = Next(i))
             if (Target(i) == Area && Next(i) >= 0)
@@ -279,7 +314,7 @@ public class LogTail
 {
     static readonly Regex Generating = new Regex("Generating level \\d+ area \"([^\"]+)\" with seed (\\d+)");
     public readonly string Path;
-    public readonly string[] Current;
+    public readonly List<string[]> History; // area entries already in the log at open
     long offset;
     byte[] partial = new byte[0];
 
@@ -289,8 +324,7 @@ public class LogTail
         using (var f = Open())
         {
             f.Seek(Math.Max(0, f.Length - 4000000), SeekOrigin.Begin);
-            var events = Read(f);
-            if (events.Count > 0) Current = events[events.Count - 1];
+            History = Read(f);
         }
     }
 
