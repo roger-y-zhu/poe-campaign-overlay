@@ -103,7 +103,6 @@ public class Tracker
     public readonly List<Page> Pages;
     public int Page;
     public string Area, Seed; // last area entered, null before the first
-    public int Ahead = -1; // later page whose area the player has already reached, or -1
     readonly Dictionary<string, Dictionary<string, object>> areas = new Dictionary<string, Dictionary<string, object>>(StringComparer.OrdinalIgnoreCase);
     readonly Dictionary<string, int> areaAct = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
     readonly Settings settings;
@@ -184,14 +183,13 @@ public class Tracker
     public bool Move(int step)
     {
         int n = Next(Page, step);
-        if (n >= 0) { Page = n; Ahead = -1; }
+        if (n >= 0) Page = n;
         return n >= 0;
     }
 
     public void Reset()
     {
         Page = 0;
-        Ahead = -1;
         Snap();
     }
 
@@ -208,12 +206,7 @@ public class Tracker
         if (area == Area && seed == Seed) return false; // duplicate log entry / re-read after restart
         Area = area;
         Seed = seed;
-        if (area == Target(Page)) return Move(1);
-        // the player took areas in another order: offer » rather than skip objectives unasked
-        if (!area.Contains("town") && !area.StartsWith("hideout"))
-            for (int i = Next(Math.Max(Page, Ahead)), k = 0; i >= 0 && k < 4; i = Next(i), k++) // follow the player on
-                if (Target(i) == area && Next(i) >= 0) { Ahead = i; break; }
-        return false;
+        return area == Target(Page) && Move(1);
     }
 
     /// Feed the areas logged since the last one seen, so progress made while closed counts.
@@ -234,12 +227,6 @@ public class Tracker
     /// Jump to the page after the next one that leads to the current area.
     public bool FastForward()
     {
-        if (Ahead >= 0)
-        {
-            Page = Next(Ahead);
-            Ahead = -1;
-            return true;
-        }
         if (Area == null) return false;
         for (int i = Page; i >= 0; i = Next(i))
             if (Target(i) == Area && Next(i) >= 0)

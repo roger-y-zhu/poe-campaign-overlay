@@ -307,14 +307,13 @@ class App : ApplicationContext
         if (ticks % 5 == 0 && tail != null)
         {
             bool read = false, advanced = false;
-            int ahead = tracker.Ahead;
             foreach (var e in tail.Poll())
             {
                 read = true;
                 advanced |= tracker.Enter(e[0], e[1]);
             }
             if (read) Save();
-            if (advanced || ahead != tracker.Ahead) Redraw();
+            if (advanced) Redraw();
         }
         if (statusUntil > 0 && ticks >= statusUntil)
         {
@@ -440,7 +439,6 @@ class App : ApplicationContext
         var notes = new List<string>();
         if (status != "") notes.Add(status);
         if (covered) notes.Add("Game is in Fullscreen, which hides overlays. Set Windowed Fullscreen.");
-        if (tracker.Ahead >= 0) notes.Add("You are past this step. Press » to catch up.");
         foreach (var note in notes)
         {
             var box = new Rectangle(8, y, width - 16, TextRenderer.MeasureText(surface, note, small, new Size(width - 16, 0), TextFormatFlags.WordBreak).Height);
