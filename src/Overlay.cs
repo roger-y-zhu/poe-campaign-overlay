@@ -96,7 +96,7 @@ class App : ApplicationContext
             { "opacity", 0.85 }, { "width", 440 }, { "upcoming", 1 }, { "x", 20 }, { "y", 200 }, { "log_poe1", "" }, { "log_poe2", "" },
             { "hotkeys", new Dictionary<string, object>() } };
         foreach (var d in defaults)
-            if (!cfg.ContainsKey(d.Key) || !Usable(cfg[d.Key], d.Value)) cfg[d.Key] = d.Value;
+            if (!cfg.ContainsKey(d.Key) || !Usable(d.Key, cfg[d.Key], d.Value)) cfg[d.Key] = d.Value;
         var keys = (Dictionary<string, object>)cfg["hotkeys"];
         var standard = new[] { "Ctrl+Alt+H", "Ctrl+Alt+Left", "Ctrl+Alt+Right", "Ctrl+Alt+F" };
         for (int i = 0; i < HotkeyNames.Length; i++)
@@ -137,17 +137,17 @@ class App : ApplicationContext
         catch (Exception) { return new Dictionary<string, object>(); }
     }
 
-    static bool Usable(object value, object standard)
+    static bool Usable(string key, object value, object standard)
     {
         if (value == null) return false;
         if (standard is bool) return value is bool;
         if (standard is string) return value is string;
         if (standard is Dictionary<string, object>) return value is Dictionary<string, object>;
         if (!(value is int || value is decimal || value is double || value is long)) return false;
-        double n = Convert.ToDouble(value), d = Convert.ToDouble(standard);
-        if (d == 11) return n >= 6 && n <= 48; // font_size
-        if (d == 0.85) return n >= 0.2 && n <= 1; // opacity: never invisible
-        if (d == 440) return n >= 200 && n <= 2000; // width
+        double n = Convert.ToDouble(value);
+        if (key == "font_size") return n >= 6 && n <= 48;
+        if (key == "opacity") return n >= 0.2 && n <= 1; // never invisible
+        if (key == "width") return n >= 200 && n <= 2000;
         return n > -100000 && n < 100000;
     }
 

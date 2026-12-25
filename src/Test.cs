@@ -62,6 +62,11 @@ static class Test
         var later = p.Target(p.Next(p.Next(0)));
         Check(!p.Enter(later, "3") && p.Page == 0 && p.Ahead > 0 && p.Enter("elsewhere", "4") == false && p.Ahead > 0, "later area noticed");
         Check(p.FastForward() && p.Ahead < 0 && p.Target(p.Next(p.Page, -1)) == later, "catch up to it");
+        p = Make("poe2", new Settings());
+        p.Enter(p.Target(p.Next(p.Next(0))), "1");
+        int noticed = p.Ahead;
+        p.Enter(p.Target(p.Next(noticed)), "2");
+        Check(noticed > 0 && p.Ahead > noticed, "prompt follows the player on");
 
         // areas cleared while the overlay was closed
         p = Make("poe1", new Settings(), 0, "start", "0");

@@ -211,7 +211,7 @@ public class Tracker
         if (area == Target(Page)) return Move(1);
         // the player took areas in another order: offer » rather than skip objectives unasked
         if (!area.Contains("town") && !area.StartsWith("hideout"))
-            for (int i = Next(Page), k = 0; i >= 0 && k < 4; i = Next(i), k++)
+            for (int i = Next(Math.Max(Page, Ahead)), k = 0; i >= 0 && k < 4; i = Next(i), k++) // follow the player on
                 if (Target(i) == area && Next(i) >= 0) { Ahead = i; break; }
         return false;
     }

@@ -8,7 +8,7 @@ A small always-on-top overlay telling you where to go and what to do next in the
 
 ## Install
 
-**[Download PoECampaignGuide.exe](https://github.com/roger-y-zhu/poe-campaign-overlay/releases/latest/download/PoECampaignGuide.exe)** (Windows 10 and 11, 77 KB, nothing to install)
+**[Download PoECampaignGuide.exe](https://github.com/roger-y-zhu/poe-campaign-overlay/releases/latest/download/PoECampaignGuide.exe)** (Windows 10 and 11, 81 KB, nothing to install)
 
 1. Put it in a folder of its own. It keeps your progress in a `data` folder beside it.
 2. Set the game to **Windowed Fullscreen** (or Windowed).
